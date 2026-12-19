@@ -165,6 +165,38 @@ the entry an auditor actually wants.
 
 ---
 
+## Hosting the demo
+
+The app is a single Node process: Express serves the API *and* the built
+frontend from `dist/`. It needs a host that runs a persistent process — a
+static or serverless host cannot run it, because the API would not exist and
+the SQLite file would have nowhere to live.
+
+`render.yaml` is a Render Blueprint covering it. In Render: **New → Blueprint**,
+pick this repository, apply. Nothing to configure by hand — `AUTH_SECRET` is
+generated on first deploy and `NODE_VERSION` is pinned to 22, which
+`node:sqlite` requires.
+
+**On the free plan the data is ephemeral.** The schema migrates and seeds
+itself on boot, so the service always comes up with a full demo dataset; it
+simply resets whenever Render restarts or redeploys. For a demo that is
+usually the behaviour you want — every walkthrough starts from clean data,
+and the channel simulator's writes do not accumulate. Free instances also
+sleep after about 15 minutes idle and take roughly a minute to wake, so open
+the URL before a client call rather than during it.
+
+To keep data between restarts, move to a paid instance type, add a disk, and
+point `DB_PATH` at it; the comments at the bottom of `render.yaml` give the
+exact block. The app creates whatever directory `DB_PATH` names.
+
+> **Vercel will not work for this app.** A Vite repo with no serverless
+> functions deploys as a static site: the frontend loads, every `/api/*` call
+> returns the HTML shell, and signing in fails with a JSON parse error.
+> Hosting it there would mean replacing `node:sqlite` with a managed Postgres
+> and restructuring the server into functions.
+
+---
+
 ## Going live
 
 The demo is wired so the swap is small:
