@@ -45,6 +45,27 @@ since the simulator writes real records:
 npm run seed
 ```
 
+**Node 22 or newer is required.** Storage is `node:sqlite`, which does not exist in
+earlier releases; `engines` in `package.json` enforces it at install time.
+
+### Checks
+
+```bash
+npm run typecheck && npm run build
+```
+
+```bash
+npm run smoke
+```
+
+`npm run smoke` needs the API running (`npm start` or `npm run dev`). It cold-starts
+through the full stack and asserts the behaviour that matters: sign-in and session
+guards, the seeded pipeline, that every coach score carries its factors, that a price
+enquiry is answered automatically while **a complaint and a tender are not** — naming
+the guardrail that held each one — that skipped automation rules are recorded, and
+that a partner login gets `403` on the internal pipeline. CI runs all three on every
+push (`.github/workflows/ci.yml`).
+
 ### Demo logins
 
 Password for every account: **`smb2026`**
