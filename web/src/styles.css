@@ -1,0 +1,120 @@
+@import 'tailwindcss';
+
+/* ── design tokens ─────────────────────────────────────────────────────────
+   Brand values read from smbcorpn.com: blue #1B69B5, accent #E75B7E,
+   blush #FEE7ED, pale cyan #DCF5FC, Poppins body, display serif headings.
+   The chart series palette is validated for colour-vision deficiency and
+   contrast (blue / pink / green, all-pairs pass) — do not substitute hues
+   without re-running the validator.
+   ────────────────────────────────────────────────────────────────────────── */
+@theme {
+  --color-ink-900: #0a1f36;
+  --color-ink-800: #102a45;
+  --color-ink-700: #1c3b59;
+  --color-ink-600: #3c566f;
+  --color-ink-500: #5b7187;
+  --color-ink-400: #8295a8;
+  --color-ink-300: #aebdcc;
+  --color-ink-200: #d8e1ea;
+  --color-ink-100: #e9eef4;
+  --color-ink-50:  #f4f7fa;
+
+  --color-brand-700: #124c84;
+  --color-brand-600: #1559a0;
+  --color-brand-500: #1b69b5;
+  --color-brand-400: #4a86c6;
+  --color-brand-300: #9dbcdd;
+  --color-brand-100: #dce9f6;
+  --color-brand-50:  #f0f6fc;
+
+  --color-accent-600: #cf4268;
+  --color-accent-500: #e75b7e;
+  --color-accent-200: #f6c3d1;
+  --color-accent-50:  #fee7ed;
+
+  --color-good-600: #15803d;
+  --color-good-50:  #e8f6ed;
+  --color-warn-600: #b4760e;
+  --color-warn-50:  #fcf3e3;
+  --color-alert-600: #c2410c;
+  --color-alert-50:  #fdeee6;
+  --color-crit-600: #b9444f;
+  --color-crit-50:  #fdecee;
+
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Playfair Display', 'IvyPresto Display', Georgia, serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --viz-1: #1b69b5;   /* categorical slot 1 — WhatsApp */
+  --viz-2: #e75b7e;   /* categorical slot 2 — Email */
+  --viz-3: #15803d;   /* categorical slot 3 — Website form */
+  --viz-seq-1: #9dbcdd;
+  --viz-seq-2: #79a4cf;
+  --viz-seq-3: #548cc1;
+  --viz-seq-4: #2f74b2;
+  --viz-seq-5: #1b69b5;
+  --viz-seq-6: #124c84;
+  --viz-grid: #e9eef4;
+  --viz-axis: #8295a8;
+  --viz-surface: #ffffff;
+}
+
+* { -webkit-font-smoothing: antialiased; }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--color-ink-50);
+  color: var(--color-ink-900);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* numeric columns stay aligned as values change */
+.tnum { font-variant-numeric: tabular-nums; }
+
+.micro {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-400);
+}
+
+.card {
+  background: #fff;
+  border: 1px solid var(--color-ink-100);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgb(16 42 69 / 0.04);
+}
+
+.hairline { border-color: var(--color-ink-100); }
+
+/* scrollbars: present but quiet */
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-ink-200); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-ink-300); background-clip: padding-box; }
+
+/* focus ring that matches the brand rather than the browser default */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@keyframes fade-rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.animate-rise { animation: fade-rise 0.22s ease-out both; }
+
+@keyframes pulse-dot { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+.live-dot { animation: pulse-dot 1.8s ease-in-out infinite; }
+
+/* recharts housekeeping */
+.recharts-surface { overflow: visible; }
+.recharts-cartesian-axis-tick text { font-size: 11px; fill: var(--viz-axis); }
+.recharts-default-legend { font-size: 12px !important; }
