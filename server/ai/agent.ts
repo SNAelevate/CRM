@@ -245,13 +245,15 @@ function productBlock(products: ProductFact[], quantity: number | null): string 
  * contacts, but an honorific has to keep its surname — "Dear Dr." reads as a
  * mail-merge failure, which is exactly what this agent must never look like.
  */
-const HONORIFICS = /^(dr|prof|professor|mr|mrs|ms|miss|sr|sra|srta|eng|ing)\.?$/i;
+const HONORIFICS = /^(dr|prof|professor|mr|mrs|ms|miss|sr|sra|srta|eng|ing|sister|matron|rev|fr|hon)\.?$/i;
 
 export function salutationName(fullName: string): string {
   const parts = String(fullName ?? '').trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return 'there';
   if (HONORIFICS.test(parts[0])) {
-    const title = parts[0].replace(/\.?$/, '.');
+    const word = parts[0].replace(/\.$/, '');
+    // Abbreviations take a full stop; spelled-out titles do not.
+    const title = /^(sister|matron|professor)$/i.test(word) ? word : `${word}.`;
     return parts.length > 1 ? `${title} ${parts[parts.length - 1]}` : 'there';
   }
   return parts[0];
