@@ -10,7 +10,10 @@ services:
     runtime: node
     plan: free
     region: singapore          # nearest region to SMB's Indore office
-    branch: main
+
+    # No `branch:` pin on purpose. Render then tracks whichever branch the
+    # blueprint was created from, so this file works whether it is applied
+    # from main or from a feature branch that main has not caught up with.
 
     buildCommand: npm ci && npm run build
     startCommand: npm start

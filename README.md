@@ -172,10 +172,25 @@ frontend from `dist/`. It needs a host that runs a persistent process — a
 static or serverless host cannot run it, because the API would not exist and
 the SQLite file would have nowhere to live.
 
-`render.yaml` is a Render Blueprint covering it. In Render: **New → Blueprint**,
-pick this repository, apply. Nothing to configure by hand — `AUTH_SECRET` is
-generated on first deploy and `NODE_VERSION` is pinned to 22, which
-`node:sqlite` requires.
+`render.yaml` is a Render Blueprint covering it. One click deploys it:
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/SNAelevate/CRM)
+
+Render reads `render.yaml`, shows you the one service it will create, and you
+press **Apply**. Nothing to configure by hand — `AUTH_SECRET` is generated on
+first deploy and `NODE_VERSION` is pinned to 22, which `node:sqlite` requires.
+The blueprint pins no branch, so the service tracks whichever branch you
+deployed from and redeploys when you push to it.
+
+The link above deploys the repository's **default branch**. If you change the
+default branch, make sure `render.yaml` and the `tsx` runtime dependency are on
+it first, or append `/tree/<branch>` to the `repo` parameter to pick another.
+
+The equivalent by hand, if you would rather not use the blueprint: **New → Web
+Service**, pick the repo and branch, then runtime `node`, build command
+`npm ci && npm run build`, start command `npm start`, health check path
+`/api/health`, and environment variables `NODE_VERSION=22` plus an
+`AUTH_SECRET` of your own (`openssl rand -hex 32`).
 
 **On the free plan the data is ephemeral.** The schema migrates and seeds
 itself on boot, so the service always comes up with a full demo dataset; it
@@ -191,9 +206,11 @@ exact block. The app creates whatever directory `DB_PATH` names.
 
 > **Vercel will not work for this app.** A Vite repo with no serverless
 > functions deploys as a static site: the frontend loads, every `/api/*` call
-> returns the HTML shell, and signing in fails with a JSON parse error.
+> returns the host's 404 page, and signing in fails with a JSON parse error.
 > Hosting it there would mean replacing `node:sqlite` with a managed Postgres
-> and restructuring the server into functions.
+> and restructuring the server into functions. `vercel.json` therefore points
+> Vercel at `vercel-notice/`, a holding page, so a connected Vercel project
+> serves an honest notice instead of a demo that breaks on the first click.
 
 ---
 
