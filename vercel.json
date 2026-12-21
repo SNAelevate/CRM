@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "vercel-notice",
+  "buildCommand": "echo 'Serving the placeholder — see vercel.json'",
+  "installCommand": "echo 'No install needed for the placeholder'",
+  "framework": null,
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}

@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+# A newer push to the same branch makes an in-flight run redundant.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node 22 is a hard requirement, not a preference: storage is node:sqlite,
+      # which does not exist in earlier releases.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Build
+        run: npm run build
+
+      # Cold-starts the API against an empty database, so this also proves the
+      # schema migrates and seeds itself on a fresh install.
+      - name: Start the API
+        run: |
+          NODE_ENV=production PORT=4000 npx tsx server/index.ts > /tmp/api.log 2>&1 &
+          echo $! > /tmp/api.pid
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:4000/api/health >/dev/null && exit 0
+            sleep 1
+          done
+          echo "::error::the API did not become healthy within 30s"
+          cat /tmp/api.log
+          exit 1
+
+      - name: Smoke test
+        run: node scripts/smoke.mjs
+
+      - name: API log
+        if: failure()
+        run: cat /tmp/api.log || true
+
+      - name: Stop the API
+        if: always()
+        run: kill "$(cat /tmp/api.pid)" 2>/dev/null || true

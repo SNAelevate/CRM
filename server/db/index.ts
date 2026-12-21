@@ -4,9 +4,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = resolve(__dirname, '../../.data');
-const DB_PATH = process.env.DB_PATH ?? resolve(DATA_DIR, 'smb-crm.db');
+const DB_PATH = process.env.DB_PATH ?? resolve(__dirname, '../../.data', 'smb-crm.db');
 
+// Create whichever directory the database actually lives in. On a host where
+// DB_PATH points at a mounted volume this is that mount, not the repo's .data.
+const DATA_DIR = dirname(DB_PATH);
 if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
 
 export const db = new DatabaseSync(DB_PATH);

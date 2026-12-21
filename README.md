@@ -45,6 +45,27 @@ since the simulator writes real records:
 npm run seed
 ```
 
+**Node 22 or newer is required.** Storage is `node:sqlite`, which does not exist in
+earlier releases; `engines` in `package.json` enforces it at install time.
+
+### Checks
+
+```bash
+npm run typecheck && npm run build
+```
+
+```bash
+npm run smoke
+```
+
+`npm run smoke` needs the API running (`npm start` or `npm run dev`). It cold-starts
+through the full stack and asserts the behaviour that matters: sign-in and session
+guards, the seeded pipeline, that every coach score carries its factors, that a price
+enquiry is answered automatically while **a complaint and a tender are not** — naming
+the guardrail that held each one — that skipped automation rules are recorded, and
+that a partner login gets `403` on the internal pipeline. CI runs all three on every
+push (`.github/workflows/ci.yml`).
+
 ### Demo logins
 
 Password for every account: **`smb2026`**
@@ -141,6 +162,55 @@ Rules are stored as data — trigger, conditions, actions as JSON — so routing
 need no deploy. Nine ship with the demo. Every evaluation is written to
 `automation_runs` **including the skips**, because "this rule looked and declined" is
 the entry an auditor actually wants.
+
+---
+
+## Hosting the demo
+
+The app is a single Node process: Express serves the API *and* the built
+frontend from `dist/`. It needs a host that runs a persistent process — a
+static or serverless host cannot run it, because the API would not exist and
+the SQLite file would have nowhere to live.
+
+`render.yaml` is a Render Blueprint covering it. One click deploys it:
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/SNAelevate/CRM)
+
+Render reads `render.yaml`, shows you the one service it will create, and you
+press **Apply**. Nothing to configure by hand — `AUTH_SECRET` is generated on
+first deploy and `NODE_VERSION` is pinned to 22, which `node:sqlite` requires.
+The blueprint pins no branch, so the service tracks whichever branch you
+deployed from and redeploys when you push to it.
+
+The link above deploys the repository's **default branch**. If you change the
+default branch, make sure `render.yaml` and the `tsx` runtime dependency are on
+it first, or append `/tree/<branch>` to the `repo` parameter to pick another.
+
+The equivalent by hand, if you would rather not use the blueprint: **New → Web
+Service**, pick the repo and branch, then runtime `node`, build command
+`npm ci && npm run build`, start command `npm start`, health check path
+`/api/health`, and environment variables `NODE_VERSION=22` plus an
+`AUTH_SECRET` of your own (`openssl rand -hex 32`).
+
+**On the free plan the data is ephemeral.** The schema migrates and seeds
+itself on boot, so the service always comes up with a full demo dataset; it
+simply resets whenever Render restarts or redeploys. For a demo that is
+usually the behaviour you want — every walkthrough starts from clean data,
+and the channel simulator's writes do not accumulate. Free instances also
+sleep after about 15 minutes idle and take roughly a minute to wake, so open
+the URL before a client call rather than during it.
+
+To keep data between restarts, move to a paid instance type, add a disk, and
+point `DB_PATH` at it; the comments at the bottom of `render.yaml` give the
+exact block. The app creates whatever directory `DB_PATH` names.
+
+> **Vercel will not work for this app.** A Vite repo with no serverless
+> functions deploys as a static site: the frontend loads, every `/api/*` call
+> returns the host's 404 page, and signing in fails with a JSON parse error.
+> Hosting it there would mean replacing `node:sqlite` with a managed Postgres
+> and restructuring the server into functions. `vercel.json` therefore points
+> Vercel at `vercel-notice/`, a holding page, so a connected Vercel project
+> serves an honest notice instead of a demo that breaks on the first click.
 
 ---
 

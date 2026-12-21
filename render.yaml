@@ -1,0 +1,57 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+#
+# One web service running the Express app, which also serves the built
+# frontend from dist/. Deploy by pointing Render at this repository:
+# New → Blueprint, pick the repo, apply. No dashboard configuration needed.
+
+services:
+  - type: web
+    name: smb-connect
+    runtime: node
+    plan: free
+    region: singapore          # nearest region to SMB's Indore office
+
+    # No `branch:` pin on purpose. Render then tracks whichever branch the
+    # blueprint was created from, so this file works whether it is applied
+    # from main or from a feature branch that main has not caught up with.
+
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+
+    healthCheckPath: /api/health
+
+    envVars:
+      # node:sqlite, which this app uses for storage, needs Node 22+.
+      - key: NODE_VERSION
+        value: "22"
+
+      # Render generates this once and keeps it. Sessions are signed with it,
+      # so it must never be committed and must stay stable across deploys —
+      # changing it signs everyone out.
+      - key: AUTH_SECRET
+        generateValue: true
+
+      # Deliberately NOT setting NODE_ENV here: it would make `npm ci` skip
+      # devDependencies, and the build needs vite, typescript and tailwind.
+      # `npm start` sets NODE_ENV=production for the running process instead.
+
+# ── Persistence ───────────────────────────────────────────────────────────
+# The free plan has no persistent disk, so the SQLite file lives in the
+# container's ephemeral storage. The schema migrates and seeds itself on
+# boot, so the service always comes up with a full demo dataset — it simply
+# resets whenever Render restarts or redeploys the instance. For a demo that
+# is usually what you want: every walkthrough starts from clean data.
+#
+# Free instances also sleep after ~15 minutes idle and take roughly a minute
+# to wake, so open the URL before a client call rather than during it.
+#
+# To keep data between restarts, move to a paid instance type and add:
+#
+#   plan: starter
+#   disk:
+#     name: smb-connect-data
+#     mountPath: /var/data
+#     sizeGB: 1
+#
+# then set DB_PATH to /var/data/smb-crm.db — the app creates whatever
+# directory DB_PATH names.
