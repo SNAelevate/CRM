@@ -311,20 +311,29 @@ export function coachDeal(d: DealSnapshot): DealCoaching {
     add('No next step booked', young ? 0 : -5, young ? 'Automation will diarise the first follow-up' : 'Nothing diarised with the buyer');
   }
 
+  // A closed deal is a record of what happened, not a prediction. Won is 100
+  // and lost is 0 — scoring a signed deal at 78 "behind a 100 benchmark", and
+  // coaching it towards a close that already happened, reads as a broken
+  // product. The score factors are still reported, because they explain how it
+  // landed; the advice below is suppressed.
+  const closed = d.stage === 'won' || d.stage === 'lost';
+
   const scaledPositives = positives * headroom;
   let score = base + scaledPositives + negatives;
-  score = Math.max(2, Math.min(96, Math.round(score)));
+  score = closed ? base : Math.max(2, Math.min(96, Math.round(score)));
 
   // The score is read against the stage benchmark, not in the abstract: 19/100 is
   // healthy for a day-old enquiry and alarming for a deal in final negotiation.
   const benchmark = Math.round(stage.probability * 100);
   const delta = score - benchmark;
-  const relative: DealCoaching['relative'] = delta >= 8 ? 'ahead' : delta <= -10 ? 'behind' : 'on_track';
+  const relative: DealCoaching['relative'] = closed ? 'on_track' : delta >= 8 ? 'ahead' : delta <= -10 ? 'behind' : 'on_track';
   const band: DealCoaching['band'] =
-    score >= 70 ? 'strong'
-      : relative === 'behind' ? 'at_risk'
-        : relative === 'ahead' ? 'promising'
-          : score >= 40 ? 'promising' : 'fragile';
+    d.stage === 'won' ? 'strong'
+      : d.stage === 'lost' ? 'fragile'
+        : score >= 70 ? 'strong'
+          : relative === 'behind' ? 'at_risk'
+            : relative === 'ahead' ? 'promising'
+              : score >= 40 ? 'promising' : 'fragile';
 
   const weightedUsd = Math.round(d.valueUsd * (score / 100));
   const forecastCategory: DealCoaching['forecastCategory'] =
@@ -350,7 +359,7 @@ export function coachDeal(d: DealSnapshot): DealCoaching {
     .slice(OPEN_STAGES.findIndex((s) => s.id === stage.id))
     .reduce((sum, s) => sum + s.benchmarkDays, 0);
 
-  const summary = buildSummary(d, stage, score, band, stalled, daysInStage, risks, actions);
+  const summary = closed ? closedSummary(d, stage) : buildSummary(d, stage, score, band, stalled, daysInStage, risks, actions);
 
   return {
     ref: d.ref,
@@ -364,12 +373,12 @@ export function coachDeal(d: DealSnapshot): DealCoaching {
     daysInStage,
     stalled,
     factors: factors.sort((a, b) => Math.abs(b.points) - Math.abs(a.points)),
-    risks: risks.sort((a, b) => sev(b.severity) - sev(a.severity)),
-    actions,
+    risks: closed ? [] : risks.sort((a, b) => sev(b.severity) - sev(a.severity)),
+    actions: closed ? [] : actions,
     objections,
     summary,
-    exitCriteria: stage.exitCriteria,
-    projectedCloseDays,
+    exitCriteria: closed ? '—' : stage.exitCriteria,
+    projectedCloseDays: closed ? 0 : projectedCloseDays,
   };
 }
 
@@ -625,6 +634,21 @@ export function detectObjections(text: string): Objection[] {
 export const objectionLibrary = OBJECTION_LIBRARY.map(({ patterns, ...rest }) => rest);
 
 /* ── narrative summary ───────────────────────────────────────────────────── */
+
+/**
+ * What to say about a deal that is already settled. It reports the outcome and
+ * the value, and stops — there is no next step to recommend on a deal that has
+ * closed, and inventing one makes the coach look like it is not reading the
+ * record it is attached to.
+ */
+function closedSummary(d: DealSnapshot, stage: StageDef): string {
+  const value = `USD ${Math.round(d.valueUsd).toLocaleString()}`;
+  const age = days(d.createdAt);
+  const span = age > 0 ? ` It ran ${age} day${age === 1 ? '' : 's'} from first enquiry.` : '';
+  return d.stage === 'won'
+    ? `${d.ref} closed — won on ${value}.${span} Nothing is outstanding; the account now belongs to the reorder cycle rather than the pipeline.`
+    : `${d.ref} closed — lost on ${value}.${span} It is out of the forecast; keep the account on a re-engagement sequence rather than the board.`;
+}
 
 function buildSummary(
   d: DealSnapshot,
